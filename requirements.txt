@@ -1,0 +1,6 @@
+Flask==3.1.1
+Pillow==11.3.0
+python-dotenv==1.1.1
+qrcode==8.2
+requests==2.32.4
+rembg[cpu]>=2.0.50

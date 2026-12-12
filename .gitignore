@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+data/
+*.log
+# category tree exported from the Vinted sell form (local only)
+vinted_catalogs.json

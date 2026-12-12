@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vinted Listing Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css?v=3">
+</head>
+<body>
+  <main class="shell">
+    <section class="panel qr-panel">
+      <div>
+        <p class="eyebrow">Telefon</p>
+        <h1>Dodaj zdjecia przez QR</h1>
+        <p class="muted">Zeskanuj kod telefonem w tej samej sieci Wi-Fi.</p>
+      </div>
+      <img class="qr" src="/qr.png" alt="Kod QR do wysylania zdjec">
+      <a class="mobile-url" href="{{ mobile_url }}">{{ mobile_url }}</a>
+      <div class="instruction-box">
+        <h2>Jak dodac przedmiot</h2>
+        <ol>
+          <li>Zostaw to okno bota wlaczone.</li>
+          <li>Zeskanuj QR telefonem.</li>
+          <li>Wybierz zdjecia produktu.</li>
+          <li>Wpisz notatki: marka, rozmiar, stan i wymiary.</li>
+          <li>Kliknij "Wyslij i wygeneruj opis".</li>
+          <li>Po chwili opis pojawi sie po prawej stronie.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Najnowsze ogloszenie</p>
+          <h2 id="title">Brak danych</h2>
+          <p class="muted small" id="refreshStatus">Czekam na dane.</p>
+        </div>
+        <div class="action-row">
+          <a class="button-link" href="/queue">Kolejka</a>
+          <a class="button-link secondary" href="/dashboard">Dashboard</a>
+          <a class="button-link secondary" href="/api/latest/photos.zip">Pobierz zdjecia</a>
+          <button id="clearListing" class="danger-button" type="button">Wyczysc</button>
+          <button id="refresh" type="button">Odswiez</button>
+        </div>
+      </div>
+      <div class="preview-grid" id="photos"></div>
+      <dl class="details">
+        <dt>Opis</dt>
+        <dd><textarea id="description" rows="9" readonly></textarea></dd>
+        <dt>Proponowana cena AI</dt>
+        <dd>
+          <div class="price-estimate">
+            <strong id="suggestedPrice">-</strong>
+            <span id="priceRange">-</span>
+            <p id="priceReason">Wycena pojawi się po wygenerowaniu ogłoszenia.</p>
+            <small id="priceBasis">-</small>
+          </div>
+        </dd>
+        <dt>Kategoria</dt>
+        <dd id="category">-</dd>
+        <dt>Marka</dt>
+        <dd id="brand">-</dd>
+        <dt>Stan</dt>
+        <dd id="condition">-</dd>
+        <dt>Kolor</dt>
+        <dd id="color">-</dd>
+        <dt>Tagi</dt>
+        <dd id="hashtags">-</dd>
+      </dl>
+      <div class="instruction-box compact">
+        <h2>Jak przeniesc do Vinted</h2>
+        <ol>
+          <li>Otworz formularz dodawania przedmiotu na Vinted.</li>
+          <li>Kliknij ikonke rozszerzenia "Vinted Listing Assistant".</li>
+          <li>Kliknij "Fill active Vinted tab".</li>
+          <li>Sprawdz zdjecia, opis, kategorie, rozmiar, stan i cene.</li>
+          <li>Publikacje kliknij recznie dopiero po sprawdzeniu.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <script>
+    window.__initialListingId = "{{ initial_listing_id }}";
+  </script>
+  <script src="/static/app.js?v=7"></script>
+</body>
+</html>

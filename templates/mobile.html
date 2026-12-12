@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wyślij zdjęcia</title>
+  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <style>
+    .phone h1 { margin-bottom: 4px; }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 14px 0; background: #e7eef1; padding: 4px; border-radius: 10px; }
+    .modes button { min-height: 40px; background: transparent; color: #1f3a43; border-radius: 8px; }
+    .modes button.active { background: #fff; color: #007782; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .sent-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 6px; }
+    .sent-list li { background: #fff; border: 1px solid #dbe3e7; border-radius: 6px; padding: 8px 10px; font-size: 14px; }
+    .sent-list li.error { border-color: #c93648; color: #9b1c2c; }
+    .counter { font-weight: 700; color: #007782; }
+    .photo-count { font-size: 13px; color: #4d5b62; }
+    .hint { font-size: 13px; color: #4d5b62; background: #fff; border: 1px solid #dbe3e7; border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; }
+    .hint ul { margin: 6px 0 0; padding-left: 18px; }
+    progress { width: 100%; height: 14px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="phone">
+    <h1>Wyślij zdjęcia</h1>
+    <div class="modes" role="tablist">
+      <button type="button" id="modeSingle" class="active">Jeden przedmiot</button>
+      <button type="button" id="modeBatch">Cała partia</button>
+    </div>
+
+    <p class="muted small" id="singleInfo">Jedno wysłanie = jeden przedmiot. Po wysłaniu formularz od razu czeka na następny, AI opisuje w tle.</p>
+    <div class="hint" id="batchInfo" hidden>
+      Zaznacz naraz zdjęcia wielu przedmiotów. AI samo podzieli je na osobne ogłoszenia.
+      <ul>
+        <li>Fotografuj przedmioty po kolei, bez przeplatania.</li>
+        <li>Zaznaczaj zdjęcia w galerii w kolejności robienia.</li>
+        <li>Przy bardzo podobnych rzeczach zrób przed każdą zdjęcie kartki z numerem.</li>
+      </ul>
+    </div>
+
+    <p class="counter" id="counter"></p>
+    <form id="uploadForm">
+      <label>
+        Zdjęcia
+        <input name="photos" id="photos" type="file" accept="image/*" multiple required>
+      </label>
+      <span class="photo-count" id="photoCount"></span>
+      <label id="notesLabel">
+        Notatki (opcjonalnie)
+        <textarea name="notes" rows="3" placeholder="np. Zara, M, założona 2 razy; pacha 51 cm, długość 70 cm"></textarea>
+      </label>
+      <progress id="progress" max="100" value="0" hidden></progress>
+      <button type="submit" id="submit">Wyślij do kolejki</button>
+    </form>
+    <ul class="sent-list" id="sent"></ul>
+  </main>
+  <script>
+    const TOKEN = "{{ token }}";
+    const form = document.querySelector("#uploadForm");
+    const photosInput = document.querySelector("#photos");
+    const photoCount = document.querySelector("#photoCount");
+    const sent = document.querySelector("#sent");
+    const counter = document.querySelector("#counter");
+    const submit = document.querySelector("#submit");
+    const progress = document.querySelector("#progress");
+    let mode = "single";
+    let sentCount = 0;
+
+    function setMode(next) {
+      mode = next;
+      document.querySelector("#modeSingle").classList.toggle("active", mode === "single");
+      document.querySelector("#modeBatch").classList.toggle("active", mode === "batch");
+      document.querySelector("#singleInfo").hidden = mode !== "single";
+      document.querySelector("#batchInfo").hidden = mode !== "batch";
+      document.querySelector("#notesLabel").hidden = mode !== "single";
+      submit.textContent = mode === "single" ? "Wyślij do kolejki" : "Wyślij partię";
+    }
+    document.querySelector("#modeSingle").addEventListener("click", () => setMode("single"));
+    document.querySelector("#modeBatch").addEventListener("click", () => setMode("batch"));
+
+    photosInput.addEventListener("change", () => {
+      const n = photosInput.files.length;
+      photoCount.textContent = n ? `Wybrano zdjęć: ${n}` : "";
+    });
+
+    function addLine(text, cls = "") {
+      const item = document.createElement("li");
+      item.className = cls;
+      item.textContent = text;
+      sent.prepend(item);
+      return item;
+    }
+
+    function loadImageElement(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+        image.onload = () => resolve({ source: image, width: image.naturalWidth, height: image.naturalHeight, release: () => URL.revokeObjectURL(url) });
+        image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image_load")); };
+        image.src = url;
+      });
+    }
+
+    async function decode(file) {
+      if (window.createImageBitmap) {
+        try {
+          const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+          return { source: bitmap, width: bitmap.width, height: bitmap.height, release: () => bitmap.close?.() };
+        } catch (_error) {
+          // starsze iOS - probujemy zwyklym obrazkiem
+        }
+      }
+      return loadImageElement(file);
+    }
+
+    const canvas = document.createElement("canvas");
+    async function compress(file) {
+      // Zdjecia z iPhone'a maja po 5-12 MB - zmniejszamy je przed wyslaniem (max 1600 px).
+      let decoded = null;
+      try {
+        decoded = await decode(file);
+        const scale = Math.min(1, 1600 / Math.max(decoded.width, decoded.height));
+        canvas.width = Math.round(decoded.width * scale);
+        canvas.height = Math.round(decoded.height * scale);
+        canvas.getContext("2d").drawImage(decoded.source, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+        if (blob && blob.size > 0) return blob;
+      } catch (_error) {
+        // gdy przegladarka nie umie zmniejszyc pliku, wysylamy oryginal
+      } finally {
+        decoded?.release();
+        canvas.width = 1;
+        canvas.height = 1;
+      }
+      return file;
+    }
+
+    async function postJson(url, body) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+      return data;
+    }
+
+    async function uploadFiles(files, uploadMode, notes, line) {
+      const batch = await postJson(`/api/batches/${TOKEN}`, { mode: uploadMode, notes });
+      progress.hidden = false;
+      progress.value = 0;
+      const chunk = 3;
+      for (let start = 0; start < files.length; start += chunk) {
+        const data = new FormData();
+        for (let index = start; index < Math.min(files.length, start + chunk); index += 1) {
+          const file = files[index];
+          line.textContent = `Przygotowanie zdjęcia ${index + 1}/${files.length}…`;
+          const blob = await compress(file);
+          const name = blob === file ? file.name : `zdjecie-${String(index + 1).padStart(3, "0")}.jpg`;
+          data.append("photos", blob, name);
+          data.append("seq", String(index));
+          data.append("taken_at", String(file.lastModified || 0));
+        }
+        let attempt = 0;
+        while (true) {
+          try {
+            const response = await fetch(`/api/batches/${TOKEN}/${batch.id}/photos`, { method: "POST", body: data });
+            if (response.status === 413) throw new Error("zdjęcia za duże");
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            break;
+          } catch (error) {
+            attempt += 1;
+            if (attempt >= 3) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+          }
+        }
+        const done = Math.min(files.length, start + chunk);
+        progress.value = Math.round((done / files.length) * 100);
+        line.textContent = `Wysłano ${done}/${files.length} zdjęć…`;
+      }
+      const finished = await postJson(`/api/batches/${TOKEN}/${batch.id}/finish`);
+      progress.hidden = true;
+      return { batch, finished };
+    }
+
+    async function sendSingle() {
+      const files = [...photosInput.files];
+      const note = (form.querySelector("textarea[name=notes]").value || "").trim();
+      const line = addLine(`Przedmiot: ${files.length} zdjęć…`);
+      const { finished } = await uploadFiles(files, "single", note, line);
+      sentCount += 1;
+      line.textContent = `✓ Przedmiot ${sentCount}: ${files.length} zdjęć${note ? ` · ${note.slice(0, 40)}` : ""} · w kolejce AI`;
+      const counts = finished.counts || {};
+      counter.textContent = `Wysłano w tej sesji: ${sentCount} · AI w trakcie: ${counts.generating || 0} · do sprawdzenia: ${counts.draft || 0}`;
+    }
+
+    async function sendBatch() {
+      const files = [...photosInput.files];
+      const line = addLine(`Partia: ${files.length} zdjęć…`);
+      const { batch } = await uploadFiles(files, "batch", "", line);
+      line.textContent = `Partia: ${files.length} zdjęć wysłane. AI dzieli je na przedmioty…`;
+      form.reset();
+      photoCount.textContent = "";
+      submit.disabled = false;
+
+      for (let i = 0; i < 200; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        const response = await fetch(`/api/batches/${TOKEN}/${batch.id}`, { cache: "no-store" });
+        const status = await response.json().catch(() => ({}));
+        if (status.status === "done") {
+          const how = status.split_method === "claude" ? "AI" : "czas zrobienia zdjęć";
+          line.textContent = `✓ Partia: ${status.photos} zdjęć → ${status.items} przedmiotów (podział: ${how}). Sprawdź kolejkę na komputerze.`;
+          if (status.split_error) line.textContent += ` Uwaga: ${status.split_error}`;
+          return;
+        }
+      }
+      line.textContent += " (podział trwa dłużej – sprawdź kolejkę na komputerze)";
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!photosInput.files.length) return;
+      submit.disabled = true;
+      try {
+        if (mode === "batch") {
+          await sendBatch();
+        } else {
+          await sendSingle();
+          form.reset();
+          photoCount.textContent = "";
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (error) {
+        progress.hidden = true;
+        addLine(`✗ Nie wysłano (${error.message}). Spróbuj jeszcze raz.`, "error");
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

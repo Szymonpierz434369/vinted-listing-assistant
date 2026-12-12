@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Vinted</title>
+  <link rel="stylesheet" href="/static/styles.css?v=8">
+</head>
+<body>
+  <main class="dashboard-shell">
+    <section class="dashboard-head">
+      <div>
+        <p class="eyebrow">Szafa Vinted</p>
+        <h1>Dashboard przedmiotow</h1>
+        <p class="muted" id="importInfo">Importuj dane rozszerzeniem Chrome z otwartej szafy Vinted.</p>
+      </div>
+      <a class="button-link" href="/">Panel QR</a>
+    </section>
+
+    <section class="panel instruction-panel">
+      <div>
+        <p class="eyebrow">Instrukcja</p>
+        <h2>Jak wczytac Twoja szafe Vinted</h2>
+      </div>
+      <ol class="steps-grid">
+        <li>Otworz Chrome i wejdz na swoj profil/szafe Vinted.</li>
+        <li>Przewin strone w dol, zeby zaladowaly sie wszystkie przedmioty do analizy.</li>
+        <li>Kliknij ikonke rozszerzenia "Vinted Listing Assistant".</li>
+        <li>Kliknij "Import visible wardrobe".</li>
+        <li>Wroc tutaj i kliknij "Odswiez".</li>
+        <li>Ustaw koszt zakupu, pakowanie i rabat, zeby marza byla blizsza rzeczywistosci.</li>
+      </ol>
+      <p class="muted small">Import czyta tylko przedmioty widoczne na aktualnie otwartej stronie Vinted. Nie pobiera ukrytych danych konta.</p>
+    </section>
+
+    <section class="settings-row">
+      <label>
+        Szacowany koszt zakupu (% ceny)
+        <input id="costPercent" type="number" min="0" max="100" step="1" value="35">
+      </label>
+      <label>
+        Pakowanie na sztuke
+        <input id="packingCost" type="number" min="0" step="0.5" value="1.5">
+      </label>
+      <label>
+        Oczekiwany rabat/negocjacja (%)
+        <input id="discountPercent" type="number" min="0" max="80" step="1" value="10">
+      </label>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <span>Aktywne przedmioty</span>
+        <strong id="itemCount">0</strong>
+      </article>
+      <article class="stat-card">
+        <span>Srednia cena</span>
+        <strong id="avgPrice">0 zl</strong>
+      </article>
+      <article class="stat-card">
+        <span>Wartosc szafy</span>
+        <strong id="totalValue">0 zl</strong>
+      </article>
+      <article class="stat-card">
+        <span>Szacowana marza</span>
+        <strong id="estimatedMargin">0 zl</strong>
+      </article>
+      <article class="stat-card">
+        <span>Mediana ceny</span>
+        <strong id="medianPrice">0 zl</strong>
+      </article>
+      <article class="stat-card">
+        <span>Najwyzsza cena</span>
+        <strong id="maxPrice">0 zl</strong>
+      </article>
+      <article class="stat-card">
+        <span>Oferty ponizej 30 zl</span>
+        <strong id="cheapCount">0</strong>
+      </article>
+      <article class="stat-card">
+        <span>Przychod po rabacie</span>
+        <strong id="expectedRevenue">0 zl</strong>
+      </article>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Ceny</p>
+            <h2>Rozklad cen</h2>
+          </div>
+        </div>
+        <div class="price-bars" id="priceBars"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Asortyment</p>
+            <h2>Najczestsze slowa</h2>
+          </div>
+        </div>
+        <div class="tag-cloud" id="keywordCloud"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Rekomendacje</p>
+            <h2>Godziny wystawiania</h2>
+          </div>
+        </div>
+        <ul class="advice-list" id="timeAdvice"></ul>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Wytyczne</p>
+            <h2>Co poprawic</h2>
+          </div>
+        </div>
+        <ul class="advice-list" id="qualityAdvice"></ul>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Priorytety</p>
+          <h2>Plan dzialania</h2>
+        </div>
+      </div>
+      <div class="task-list" id="taskList"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Przedmioty</p>
+          <h2>Zaimportowana szafa</h2>
+          <p class="muted small" id="refreshWardrobeStatus">Czekam na dane.</p>
+        </div>
+        <button id="refreshWardrobe" type="button">Odswiez</button>
+      </div>
+      <div class="relist-toolbar">
+        <div>
+          <strong>Odświeżanie ogłoszeń</strong>
+          <span class="muted small" id="selectedCount">Zaznacz przedmioty w tabeli.</span>
+        </div>
+        <button id="queueRelist" type="button" disabled>Odśwież wybrane</button>
+      </div>
+      <div class="relist-queue" id="relistQueue"></div>
+      <div class="wardrobe-table-wrap">
+        <table class="wardrobe-table">
+          <thead>
+            <tr>
+              <th class="select-column"><input id="selectAllItems" type="checkbox" aria-label="Zaznacz wszystkie aktywne przedmioty"></th>
+              <th>Przedmiot</th>
+              <th>Cena</th>
+              <th>Szac. marza</th>
+              <th>Ocena</th>
+              <th>Status</th>
+              <th>Akcje</th>
+            </tr>
+          </thead>
+          <tbody id="wardrobeRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="/static/dashboard2.js?v=3"></script>
+</body>
+</html>

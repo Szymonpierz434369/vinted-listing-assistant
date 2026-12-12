@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kolejka ogłoszeń – Vinted Listing Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <link rel="stylesheet" href="/static/queue.css?v=4">
+</head>
+<body>
+  <main class="queue-shell">
+    <header class="queue-head">
+      <div>
+        <p class="eyebrow">Kolejka</p>
+        <h1>Ogłoszenia do sprawdzenia</h1>
+        <p class="muted small" id="queueStatus">Ładowanie…</p>
+        <div class="count-row" id="counts"></div>
+      </div>
+      <div class="queue-qr">
+        <img src="/qr.png" alt="Kod QR do wysyłania zdjęć">
+        <p class="muted small">Skanuj telefonem i wysyłaj przedmiot za przedmiotem. AI opisuje je w tle.</p>
+        <a class="mobile-url small" href="{{ mobile_url }}">{{ mobile_url }}</a>
+      </div>
+    </header>
+
+    <div class="queue-toolbar">
+      <div class="filter-row" id="filters">
+        <button type="button" class="filter active" data-filter="all">Wszystkie</button>
+        <button type="button" class="filter" data-filter="draft">Do sprawdzenia</button>
+        <button type="button" class="filter" data-filter="approved">Zatwierdzone</button>
+        <button type="button" class="filter" data-filter="filled">W formularzu</button>
+      </div>
+      <div class="action-row">
+        <a class="button-link secondary" href="/">Panel</a>
+        <a class="button-link secondary" href="/dashboard">Dashboard</a>
+        <button type="button" id="enhanceAll" class="secondary-button">✨ Popraw zdjęcia we wszystkich</button>
+        <button type="button" id="approveAll">Zatwierdź wszystkie szkice</button>
+      </div>
+    </div>
+
+    <section id="cards" class="cards"></section>
+    <p class="empty muted" id="empty" hidden>Kolejka jest pusta. Zeskanuj QR i wyślij zdjęcia pierwszego przedmiotu.</p>
+
+    <details class="instruction-box compact">
+      <summary><strong>Jak wystawiać z kolejki</strong></summary>
+      <ol>
+        <li>Wysyłaj zdjęcia z telefonu, jeden przedmiot na jedno wysłanie. Nie musisz czekać na AI.</li>
+        <li>Opcjonalnie: „✨ Popraw zdjęcia” poprawia jasność i kolory, a przycisk ⬜ na wybranym zdjęciu daje białe tło. Oryginały zostają (👁).</li>
+        <li>Tutaj popraw to, co trzeba, i kliknij „Zatwierdź” (albo „Zatwierdź wszystkie szkice”).</li>
+        <li>Na Vinted otwórz formularz „Sprzedaj” i w rozszerzeniu kliknij „Wypełnij następny z kolejki”.</li>
+        <li>Sprawdź formularz i sam kliknij „Dodaj”.</li>
+        <li>W rozszerzeniu kliknij „Opublikowane → nowy formularz” i powtórz krok 3.</li>
+      </ol>
+    </details>
+  </main>
+  <script>window.__conditions = ["Nowy z metką", "Nowy bez metki", "Bardzo dobry", "Dobry", "Zadowalający"];</script>
+  <script src="/static/queue.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Vinted Listing Assistant",
+  "version": "0.6.1",
+  "description": "Wypelnia formularz Vinted danymi z lokalnego asystenta.",
+  "permissions": ["activeTab", "scripting", "debugger", "tabs", "storage"],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*",
+    "http://localhost:8765/*",
+    "https://www.vinted.pl/*",
+    "https://www.vinted.com/*",
+    "https://*.vinted.pl/*",
+    "https://*.vinted.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

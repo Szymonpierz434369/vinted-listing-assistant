@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Vinted Assistant</title>
+  <style>
+    body { width: 280px; margin: 0; padding: 14px; font-family: Segoe UI, Arial, sans-serif; }
+    button { width: 100%; min-height: 40px; border: 0; border-radius: 6px; background: #007782; color: #fff; font-weight: 700; cursor: pointer; margin-bottom: 8px; }
+    button.secondary { background: #e7eef1; color: #1f3a43; }
+    button.danger { background: #fff; color: #b42335; border: 1px solid #c93648; }
+    hr { border: 0; border-top: 1px solid #dbe3e7; margin: 10px 0 12px; }
+    .queue-info { font-size: 13px; color: #1f3a43; margin-bottom: 10px; font-weight: 600; white-space: pre-wrap; }
+    #status { margin-top: 10px; color: #4d5b62; font-size: 13px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="queueInfo" class="queue-info">Kolejka: …</div>
+  <button id="fillNext">▶ Wypełnij następny z kolejki</button>
+  <button id="publishedNext" class="secondary">✓ Opublikowane → nowy formularz</button>
+  <button id="backToQueue" class="secondary">↩ Nie wystawiam – wróć do kolejki</button>
+  <button id="priceMarket" class="secondary">💰 Wyceń szkice z ofert Vinted</button>
+  <hr>
+  <button id="fill" class="secondary">Wypełnij najnowszym (stary tryb)</button>
+  <button id="importWardrobe" class="secondary">Importuj widoczną szafę</button>
+  <hr>
+  <button id="prepareRelist">Przygotuj następne odświeżenie</button>
+  <button id="deleteRelist" class="danger">Po publikacji: usuń stare</button>
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
